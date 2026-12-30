@@ -1,0 +1,94 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LibraryMVC</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/LibraryMVC.styles.css" asp-append-version="true" />
+</head>
+<body class="bg-light">
+    <header class="no-print">
+        <nav class="navbar navbar-expand-lg navbar-dark library-navbar shadow-sm mb-4">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" asp-controller="Home" asp-action="Index">
+                    <span class="library-logo-badge">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                        </svg>
+                    </span>
+                    <span>LibraryMVC <small class="fw-normal opacity-75 d-none d-sm-inline">| Quản lý Thư viện</small></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" && currentAction == "Index" ? "active fw-semibold" : "")"
+                               asp-controller="Home" asp-action="Index">Tổng quan</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "BorrowRecord" && currentAction != "Create" ? "active fw-semibold" : "")"
+                               asp-controller="BorrowRecord" asp-action="Index">Phiếu mượn</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Book" ? "active fw-semibold" : "")"
+                               asp-controller="Book" asp-action="Index">Sách</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Reader" ? "active fw-semibold" : "")"
+                               asp-controller="Reader" asp-action="Index">Độc giả</a>
+                        </li>
+                    </ul>
+                    <div class="d-flex">
+                        <a class="btn btn-light text-primary fw-semibold btn-sm px-3"
+                           asp-controller="BorrowRecord" asp-action="Create">+ Cho mượn sách</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container pb-5">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm no-print" role="alert">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm no-print" role="alert">
+                @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted bg-white no-print">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center py-2">
+            <span>&copy; 2026 - LibraryMVC | Hệ thống Quản lý Mượn Sách Thư viện</span>
+            <a asp-controller="Home" asp-action="Privacy" class="text-decoration-none">Nội quy thư viện</a>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

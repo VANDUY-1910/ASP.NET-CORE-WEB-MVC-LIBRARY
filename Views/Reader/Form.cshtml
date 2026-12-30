@@ -1,0 +1,75 @@
+@model Reader
+@{
+    var isEdit = Model.ReaderId > 0;
+    ViewData["Title"] = isEdit ? $"Cập nhật độc giả - {Model.ReaderCode}" : "Thêm Độc giả mới";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card library-card bg-white">
+            <div class="card-header bg-white py-3">
+                <h1 class="h5 fw-bold mb-0">@ViewData["Title"]</h1>
+            </div>
+            <div class="card-body p-4">
+                <div asp-validation-summary="All" class="text-danger"></div>
+
+                <form asp-action="SaveReader" method="post">
+                    <input type="hidden" asp-for="ReaderId" />
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="ReaderCode" class="form-label fw-semibold"></label>
+                            <input asp-for="ReaderCode" class="form-control" placeholder="VD: DG007" />
+                            <span asp-validation-for="ReaderCode" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="FullName" class="form-label fw-semibold"></label>
+                            <input asp-for="FullName" class="form-control" placeholder="VD: Nguyễn Văn An" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Phone" class="form-label fw-semibold"></label>
+                            <input asp-for="Phone" class="form-control" placeholder="0901234567" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label fw-semibold"></label>
+                            <input asp-for="Email" class="form-control" placeholder="docgia@gmail.com" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label asp-for="Address" class="form-label fw-semibold"></label>
+                            <input asp-for="Address" class="form-control" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành..." />
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="JoinDate" class="form-label fw-semibold"></label>
+                            <input asp-for="JoinDate" type="date" class="form-control" value="@Model.JoinDate.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="JoinDate" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label fw-semibold">Thẻ đang hoạt động (cho phép mượn sách)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            @(isEdit ? "Lưu thay đổi" : "Thêm độc giả")
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,206 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Tổng quan thư viện";
+    var returnUrl = Url.Action("Index", "Home");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Bảng điều khiển Quản lý Thư viện</h1>
+        <p class="text-muted mb-0">Theo dõi tình hình kho sách, độc giả và các phiếu mượn – trả đang hoạt động</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Book" asp-action="Create" class="btn btn-outline-primary btn-sm fw-semibold">+ Thêm sách mới</a>
+        <a asp-controller="Reader" asp-action="Create" class="btn btn-outline-secondary btn-sm fw-semibold">+ Cấp thẻ độc giả</a>
+        <a asp-controller="BorrowRecord" asp-action="Create" class="btn btn-primary btn-sm fw-semibold">+ Cho mượn sách</a>
+    </div>
+</div>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-4">
+    <div class="col">
+        <div class="card kpi-card bg-white h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Tổng số đầu sách</div>
+                <div class="display-6 fw-bold text-primary">@Model.TotalBooks</div>
+                <div class="small text-muted mt-2">
+                    Tổng cộng <strong>@Model.TotalCopies</strong> cuốn sách
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card kpi-card bg-white h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Cuốn còn trong kho</div>
+                <div class="display-6 fw-bold text-success">@Model.TotalAvailableCopies</div>
+                <div class="small text-muted mt-2">
+                    @(Model.TotalCopies - Model.TotalAvailableCopies) cuốn đang được mượn
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card kpi-card bg-white h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Tổng số độc giả</div>
+                <div class="display-6 fw-bold text-dark">@Model.TotalReaders</div>
+                <div class="small text-muted mt-2">
+                    <strong>@Model.ActiveReaders</strong> thẻ đang hoạt động
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card kpi-card bg-white h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Phiếu đang mượn</div>
+                <div class="display-6 fw-bold text-info">@Model.BorrowingCount</div>
+                <div class="small mt-2">
+                    <a asp-controller="BorrowRecord" asp-action="Index" asp-route-status="@BorrowStatus.Borrowing" class="text-decoration-none">
+                        Xem phiếu đang mượn &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card kpi-card bg-white h-100 border-danger-subtle">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Phiếu quá hạn</div>
+                <div class="display-6 fw-bold text-danger">@Model.OverdueCount</div>
+                <div class="small mt-2">
+                    <a asp-controller="BorrowRecord" asp-action="Index" asp-route-status="@BorrowStatus.Overdue" class="text-danger text-decoration-none">
+                        Xử lý phiếu quá hạn &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card library-card bg-white">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-bold mb-0">Danh sách phiếu đang mượn / quá hạn cần xử lý (@Model.ActiveBorrowRecords.Count)</h2>
+                <a asp-controller="BorrowRecord" asp-action="Index" class="btn btn-outline-primary btn-sm">
+                    Tất cả phiếu mượn
+                </a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.ActiveBorrowRecords.Count == 0)
+                {
+                    <div class="text-center py-5 text-muted">
+                        <p class="mb-2">Hiện không có phiếu nào đang mượn hoặc quá hạn.</p>
+                        <a asp-controller="BorrowRecord" asp-action="Create" class="btn btn-sm btn-primary">+ Cho mượn sách</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Mã phiếu</th>
+                                    <th>Độc giả</th>
+                                    <th>Sách mượn</th>
+                                    <th class="text-center">SL</th>
+                                    <th>Hạn trả</th>
+                                    <th>Trạng thái</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.ActiveBorrowRecords)
+                                {
+                                    var isLate = item.DueDate.Date < DateTime.Today;
+                                    <tr class="@(item.Status == BorrowStatus.Overdue ? "table-danger" : "")">
+                                        <td class="fw-semibold">
+                                            <a asp-controller="BorrowRecord" asp-action="Details" asp-route-id="@item.BorrowRecordId" class="text-decoration-none">
+                                                @item.BorrowCode
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <a asp-controller="Reader" asp-action="Details" asp-route-id="@item.ReaderId" class="fw-semibold text-decoration-none">
+                                                @item.Reader?.FullName
+                                            </a>
+                                            <div class="small text-muted">@item.Reader?.ReaderCode · @item.Reader?.Phone</div>
+                                        </td>
+                                        <td>
+                                            <a asp-controller="Book" asp-action="Details" asp-route-id="@item.BookId" class="text-decoration-none">
+                                                @item.Book?.Title
+                                            </a>
+                                            <div class="small text-muted">@item.Book?.BookCode</div>
+                                        </td>
+                                        <td class="text-center fw-semibold">@item.Quantity</td>
+                                        <td>
+                                            <div class="fw-semibold @(isLate ? "text-danger" : "")">@item.DueDate.ToString("dd/MM/yyyy")</div>
+                                            @if (isLate)
+                                            {
+                                                var daysLate = (DateTime.Today - item.DueDate.Date).Days;
+                                                <div class="small text-danger">Trễ @daysLate ngày</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="badge @LibraryConstants.GetStatusBadgeClass(item.Status)">
+                                                @LibraryConstants.GetStatusDisplayName(item.Status)
+                                            </span>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <form asp-controller="BorrowRecord" asp-action="ReturnBook" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Xác nhận trả @item.Quantity cuốn sách cho phiếu @item.BorrowCode?');">
+                                                <input type="hidden" name="id" value="@item.BorrowRecordId" />
+                                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                <button type="submit" class="btn btn-sm btn-success">Trả sách</button>
+                                            </form>
+                                            <a asp-controller="BorrowRecord" asp-action="Details" asp-route-id="@item.BorrowRecordId" class="btn btn-sm btn-outline-secondary">
+                                                Chi tiết
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card library-card bg-white">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-bold mb-0">Top sách được mượn nhiều</h2>
+                <a asp-controller="Book" asp-action="Index" class="small text-decoration-none">Kho sách</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (Model.TopBorrowedBooks.Count == 0)
+                {
+                    <div class="list-group-item text-muted small py-4 text-center">Chưa có dữ liệu mượn sách.</div>
+                }
+                else
+                {
+                    @foreach (var book in Model.TopBorrowedBooks)
+                    {
+                        <a asp-controller="Book" asp-action="Details" asp-route-id="@book.BookId"
+                           class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-semibold">@book.Title</div>
+                                    <div class="small text-muted">@book.BookCode · @book.Author (@book.Category)</div>
+                                </div>
+                                <span class="badge bg-primary rounded-pill">@book.BorrowCount lượt</span>
+                            </div>
+                            <div class="d-flex justify-content-between small mt-2">
+                                <span class="text-muted">Tổng lượt cuốn: <strong>@book.TotalBorrowedQuantity</strong></span>
+                                <span class="@(book.AvailableCopies > 0 ? "text-success" : "text-danger") fw-semibold">
+                                    Còn @book.AvailableCopies/@book.TotalCopies cuốn
+                                </span>
+                            </div>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

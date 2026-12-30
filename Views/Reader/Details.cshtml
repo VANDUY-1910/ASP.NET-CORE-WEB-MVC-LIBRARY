@@ -1,0 +1,163 @@
+@model ReaderDetailsViewModel
+@{
+    ViewData["Title"] = $"Hồ sơ độc giả - {Model.Reader.FullName}";
+    var detailsUrl = Url.Action("Details", "Reader", new { id = Model.Reader.ReaderId });
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h1 class="h3 fw-bold mb-0">@Model.Reader.FullName</h1>
+            @if (Model.Reader.IsActive)
+            {
+                <span class="badge bg-success">Đang hoạt động</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">Đã khóa</span>
+            }
+        </div>
+        <div class="text-muted mt-1">
+            Mã ĐG: <strong>@Model.Reader.ReaderCode</strong> · SĐT: <strong>@Model.Reader.Phone</strong> · Ngày lập thẻ: @Model.Reader.JoinDate.ToString("dd/MM/yyyy")
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.Reader.IsActive)
+        {
+            <a asp-controller="BorrowRecord" asp-action="Create" asp-route-readerId="@Model.Reader.ReaderId" class="btn btn-primary fw-semibold">
+                + Cho mượn sách
+            </a>
+        }
+        <form asp-action="ToggleStatus" asp-route-id="@Model.Reader.ReaderId" method="post" class="d-inline">
+            <input type="hidden" name="returnUrl" value="@detailsUrl" />
+            <button type="submit" class="btn @(Model.Reader.IsActive ? "btn-outline-secondary" : "btn-outline-info")">
+                @(Model.Reader.IsActive ? "Khóa thẻ" : "Mở khóa thẻ")
+            </button>
+        </form>
+        <a asp-action="Edit" asp-route-id="@Model.Reader.ReaderId" class="btn btn-outline-warning">Sửa hồ sơ</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Danh sách độc giả</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card library-card bg-white">
+            <div class="card-header bg-white py-3">
+                <h2 class="h6 fw-bold mb-0">Thông tin thẻ độc giả</h2>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Mã độc giả</dt>
+                    <dd class="col-sm-7 fw-bold text-primary">@Model.Reader.ReaderCode</dd>
+
+                    <dt class="col-sm-5 text-muted">Họ và tên</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.Reader.FullName</dd>
+
+                    <dt class="col-sm-5 text-muted">Điện thoại</dt>
+                    <dd class="col-sm-7">@Model.Reader.Phone</dd>
+
+                    <dt class="col-sm-5 text-muted">Email</dt>
+                    <dd class="col-sm-7">@(Model.Reader.Email ?? "Chưa cập nhật")</dd>
+
+                    <dt class="col-sm-5 text-muted">Địa chỉ</dt>
+                    <dd class="col-sm-7">@(Model.Reader.Address ?? "Chưa cập nhật")</dd>
+
+                    <dt class="col-sm-5 text-muted">Ngày lập thẻ</dt>
+                    <dd class="col-sm-7">@Model.Reader.JoinDate.ToString("dd/MM/yyyy")</dd>
+                </dl>
+
+                <hr />
+                <div class="d-flex justify-content-between text-center">
+                    <div>
+                        <div class="h5 fw-bold text-primary mb-0">@Model.ActiveBorrowCount</div>
+                        <div class="small text-muted">Đang mượn</div>
+                    </div>
+                    <div>
+                        <div class="h5 fw-bold text-danger mb-0">@Model.OverdueBorrowCount</div>
+                        <div class="small text-muted">Quá hạn</div>
+                    </div>
+                    <div>
+                        <div class="h5 fw-bold text-success mb-0">@Model.ReturnedBorrowCount</div>
+                        <div class="small text-muted">Đã trả</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card library-card bg-white">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-bold mb-0">Lịch sử mượn – trả sách (@Model.BorrowRecords.Count phiếu)</h2>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.BorrowRecords.Count == 0)
+                {
+                    <div class="text-center py-5 text-muted">Độc giả chưa có lịch sử mượn sách nào.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Mã phiếu</th>
+                                    <th>Sách mượn</th>
+                                    <th class="text-center">SL</th>
+                                    <th>Ngày mượn / Hạn trả</th>
+                                    <th>Trạng thái</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.BorrowRecords)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">
+                                            <a asp-controller="BorrowRecord" asp-action="Details" asp-route-id="@item.BorrowRecordId" class="text-decoration-none">
+                                                @item.BorrowCode
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <a asp-controller="Book" asp-action="Details" asp-route-id="@item.BookId" class="fw-semibold text-decoration-none">
+                                                @item.Book?.Title
+                                            </a>
+                                            <div class="small text-muted">@item.Book?.BookCode · @item.Book?.Author</div>
+                                        </td>
+                                        <td class="text-center fw-semibold">@item.Quantity</td>
+                                        <td>
+                                            <div>@item.BorrowDate.ToString("dd/MM/yyyy") &rarr; @item.DueDate.ToString("dd/MM/yyyy")</div>
+                                            @if (item.ReturnDate.HasValue)
+                                            {
+                                                <div class="small text-success">Đã trả: @item.ReturnDate.Value.ToString("dd/MM/yyyy")</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span class="badge @LibraryConstants.GetStatusBadgeClass(item.Status)">
+                                                @LibraryConstants.GetStatusDisplayName(item.Status)
+                                            </span>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            @if (item.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue)
+                                            {
+                                                <form asp-controller="BorrowRecord" asp-action="ReturnBook" method="post" class="d-inline"
+                                                      onsubmit="return confirm('Xác nhận trả @item.Quantity cuốn cho phiếu @item.BorrowCode?');">
+                                                    <input type="hidden" name="id" value="@item.BorrowRecordId" />
+                                                    <input type="hidden" name="returnUrl" value="@detailsUrl" />
+                                                    <button type="submit" class="btn btn-sm btn-success">Trả sách</button>
+                                                </form>
+                                            }
+                                            <a asp-controller="BorrowRecord" asp-action="Details" asp-route-id="@item.BorrowRecordId" class="btn btn-sm btn-outline-secondary">
+                                                Chi tiết
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,122 @@
+@model Book
+@{
+    var isEdit = Model.BookId > 0;
+    ViewData["Title"] = isEdit ? $"Cập nhật sách - {Model.BookCode}" : "Thêm Sách mới";
+    var categories = ViewBag.Categories as List<string> ?? LibraryConstants.Categories.ToList();
+    var borrowedCopies = ViewBag.BorrowedCopies as int? ?? 0;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card library-card bg-white">
+            <div class="card-header bg-white py-3">
+                <h1 class="h5 fw-bold mb-0">@ViewData["Title"]</h1>
+            </div>
+            <div class="card-body p-4">
+                <div asp-validation-summary="All" class="text-danger"></div>
+
+                @if (isEdit && borrowedCopies > 0)
+                {
+                    <div class="alert alert-info">
+                        Đầu sách này hiện đang có <strong>@borrowedCopies cuốn</strong> được độc giả mượn. Tổng số cuốn mới phải lớn hơn hoặc bằng <strong>@borrowedCopies</strong>, và số cuốn còn trong kho sẽ được tính tự động.
+                    </div>
+                }
+
+                <form asp-action="SaveBook" method="post">
+                    <input type="hidden" asp-for="BookId" />
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="BookCode" class="form-label fw-semibold"></label>
+                            <input asp-for="BookCode" class="form-control" placeholder="VD: S008" />
+                            <span asp-validation-for="BookCode" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="Title" class="form-label fw-semibold"></label>
+                            <input asp-for="Title" class="form-control" placeholder="Nhập tên sách" />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Author" class="form-label fw-semibold"></label>
+                            <input asp-for="Author" class="form-control" placeholder="Nhập tên tác giả" />
+                            <span asp-validation-for="Author" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Category" class="form-label fw-semibold"></label>
+                            <input asp-for="Category" list="category-options" class="form-control" placeholder="Chọn hoặc nhập thể loại" />
+                            <datalist id="category-options">
+                                @foreach (var cat in categories)
+                                {
+                                    <option value="@cat"></option>
+                                }
+                            </datalist>
+                            <span asp-validation-for="Category" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="PublishedYear" class="form-label fw-semibold"></label>
+                            <input asp-for="PublishedYear" type="number" class="form-control" />
+                            <span asp-validation-for="PublishedYear" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="TotalCopies" class="form-label fw-semibold"></label>
+                            <input asp-for="TotalCopies" id="TotalCopiesInput" type="number" min="@(isEdit ? borrowedCopies : 0)" class="form-control" />
+                            <span asp-validation-for="TotalCopies" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="AvailableCopies" class="form-label fw-semibold"></label>
+                            @if (isEdit)
+                            {
+                                <input asp-for="AvailableCopies" id="AvailableCopiesInput" type="number" class="form-control bg-light" readonly />
+                                <div class="form-text">Tự động = Tổng số cuốn - @borrowedCopies đang mượn.</div>
+                            }
+                            else
+                            {
+                                <input asp-for="AvailableCopies" id="AvailableCopiesInput" type="number" class="form-control" />
+                                <span asp-validation-for="AvailableCopies" class="text-danger small"></span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            @(isEdit ? "Lưu thay đổi" : "Thêm sách")
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const totalInput = document.getElementById('TotalCopiesInput');
+            const availableInput = document.getElementById('AvailableCopiesInput');
+            const isEdit = @(isEdit ? "true" : "false");
+            const borrowedCopies = @borrowedCopies;
+            let availableManuallyEdited = false;
+
+            if (!totalInput || !availableInput) return;
+
+            if (!isEdit) {
+                availableInput.addEventListener('input', function () {
+                    availableManuallyEdited = true;
+                });
+            }
+
+            totalInput.addEventListener('input', function () {
+                const total = parseInt(totalInput.value || '0', 10);
+                if (isEdit) {
+                    availableInput.value = Math.max(0, total - borrowedCopies);
+                } else if (!availableManuallyEdited) {
+                    availableInput.value = Math.max(0, total);
+                }
+            });
+        })();
+    </script>
+}

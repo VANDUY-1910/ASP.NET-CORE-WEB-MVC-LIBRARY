@@ -1,0 +1,186 @@
+@model BorrowListViewModel
+@{
+    ViewData["Title"] = "Quản lý Phiếu mượn";
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Quản lý Phiếu mượn – Trả sách</h1>
+        <p class="text-muted mb-0">Tra cứu phiếu mượn, trả sách nhanh và kiểm soát tình trạng quá hạn</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary fw-semibold">+ Cho mượn sách</a>
+</div>
+
+<div class="card library-card bg-white mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Từ khóa</label>
+                <input type="text" name="search" value="@Model.SearchKeyword" class="form-control" placeholder="Mã phiếu, độc giả, tên sách..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Độc giả</label>
+                <select name="readerId" class="form-select">
+                    <option value="">-- Tất cả độc giả --</option>
+                    @foreach (var r in Model.Readers)
+                    {
+                        <option value="@r.ReaderId" selected="@(Model.FilterReaderId == r.ReaderId)">
+                            @r.ReaderCode - @r.FullName
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Sách</label>
+                <select name="bookId" class="form-select">
+                    <option value="">-- Tất cả sách --</option>
+                    @foreach (var b in Model.Books)
+                    {
+                        <option value="@b.BookId" selected="@(Model.FilterBookId == b.BookId)">
+                            @b.BookCode - @b.Title
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Trạng thái</label>
+                <select name="status" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    @foreach (BorrowStatus st in Enum.GetValues<BorrowStatus>())
+                    {
+                        <option value="@st" selected="@(Model.FilterStatus == st)">@LibraryConstants.GetStatusDisplayName(st)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+
+        <div class="mt-3 d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-sm @(Model.FilterStatus == null ? "btn-dark" : "btn-outline-dark")">Tất cả</a>
+            <a asp-action="Index" asp-route-status="@BorrowStatus.Borrowing"
+               class="btn btn-sm @(Model.FilterStatus == BorrowStatus.Borrowing ? "btn-primary" : "btn-outline-primary")">
+                Đang mượn
+            </a>
+            <a asp-action="Index" asp-route-status="@BorrowStatus.Overdue"
+               class="btn btn-sm @(Model.FilterStatus == BorrowStatus.Overdue ? "btn-danger" : "btn-outline-danger")">
+                Quá hạn
+            </a>
+            <a asp-action="Index" asp-route-status="@BorrowStatus.Returned"
+               class="btn btn-sm @(Model.FilterStatus == BorrowStatus.Returned ? "btn-success" : "btn-outline-success")">
+                Đã trả
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card library-card bg-white">
+    <div class="card-body p-0">
+        @if (Model.BorrowRecords.Count == 0)
+        {
+            <div class="text-center py-5 text-muted">
+                <p class="mb-2">Không có phiếu mượn nào phù hợp với điều kiện lọc.</p>
+                <a asp-action="Create" class="btn btn-sm btn-primary">+ Cho mượn sách</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã phiếu</th>
+                            <th>Độc giả</th>
+                            <th>Sách mượn</th>
+                            <th class="text-center">SL</th>
+                            <th>Ngày mượn / Hạn trả</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.BorrowRecords)
+                        {
+                            var isActive = item.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue;
+                            var isPastDue = isActive && item.DueDate.Date < DateTime.Today;
+                            <tr class="@(item.Status == BorrowStatus.Overdue ? "table-danger" : "")">
+                                <td class="fw-semibold text-primary">
+                                    <a asp-action="Details" asp-route-id="@item.BorrowRecordId" class="text-decoration-none">
+                                        @item.BorrowCode
+                                    </a>
+                                </td>
+                                <td>
+                                    <a asp-controller="Reader" asp-action="Details" asp-route-id="@item.ReaderId" class="fw-semibold text-decoration-none">
+                                        @item.Reader?.FullName
+                                    </a>
+                                    <div class="small text-muted">@item.Reader?.ReaderCode · @item.Reader?.Phone</div>
+                                </td>
+                                <td>
+                                    <a asp-controller="Book" asp-action="Details" asp-route-id="@item.BookId" class="fw-semibold text-decoration-none">
+                                        @item.Book?.Title
+                                    </a>
+                                    <div class="small text-muted">@item.Book?.BookCode · @item.Book?.Author</div>
+                                </td>
+                                <td class="text-center fw-semibold">@item.Quantity</td>
+                                <td>
+                                    <div>@item.BorrowDate.ToString("dd/MM/yyyy") &rarr; <span class="@(isPastDue ? "text-danger fw-semibold" : "")">@item.DueDate.ToString("dd/MM/yyyy")</span></div>
+                                    @if (item.ReturnDate.HasValue)
+                                    {
+                                        <div class="small text-success">Đã trả: @item.ReturnDate.Value.ToString("dd/MM/yyyy")</div>
+                                    }
+                                    else if (isPastDue)
+                                    {
+                                        <div class="small text-danger">Trễ @((DateTime.Today - item.DueDate.Date).Days) ngày</div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @LibraryConstants.GetStatusBadgeClass(item.Status)">
+                                        @LibraryConstants.GetStatusDisplayName(item.Status)
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if (isActive)
+                                    {
+                                        <form asp-action="ReturnBook" method="post" class="d-inline"
+                                              onsubmit="return confirm('Xác nhận trả @item.Quantity cuốn sách cho phiếu @item.BorrowCode?');">
+                                            <input type="hidden" name="id" value="@item.BorrowRecordId" />
+                                            <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                            <button type="submit" class="btn btn-sm btn-success">Trả sách</button>
+                                        </form>
+
+                                        @if (item.Status == BorrowStatus.Borrowing && isPastDue)
+                                        {
+                                            <form asp-action="MarkOverdue" method="post" class="d-inline">
+                                                <input type="hidden" name="id" value="@item.BorrowRecordId" />
+                                                <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Quá hạn</button>
+                                            </form>
+                                        }
+
+                                        <form asp-action="Cancel" method="post" class="d-inline"
+                                              onsubmit="return confirm('Xác nhận hủy phiếu @item.BorrowCode và hoàn trả @item.Quantity cuốn về kho?');">
+                                            <input type="hidden" name="id" value="@item.BorrowRecordId" />
+                                            <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Hủy</button>
+                                        </form>
+                                    }
+
+                                    <a asp-action="Details" asp-route-id="@item.BorrowRecordId" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                                    <a asp-action="Edit" asp-route-id="@item.BorrowRecordId" class="btn btn-sm btn-outline-warning">Sửa</a>
+
+                                    <form asp-action="Delete" asp-route-id="@item.BorrowRecordId" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bạn có chắc muốn xóa vĩnh viễn phiếu mượn @item.BorrowCode không?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

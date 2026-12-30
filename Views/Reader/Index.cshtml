@@ -1,0 +1,116 @@
+@model List<Reader>
+@{
+    ViewData["Title"] = "Quản lý Độc giả";
+    var search = ViewBag.Search as string;
+    var isActive = ViewBag.IsActive as bool?;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Quản lý Độc giả</h1>
+        <p class="text-muted mb-0">Danh sách thẻ độc giả, trạng thái hoạt động và lịch sử mượn sách</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary fw-semibold">+ Thêm độc giả mới</a>
+</div>
+
+<div class="card library-card bg-white mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Tìm kiếm</label>
+                <input type="text" name="search" value="@search" class="form-control" placeholder="Mã độc giả, họ tên, số điện thoại..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Trạng thái thẻ</label>
+                <select name="isActive" class="form-select">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    <option value="true" selected="@(isActive == true)">Đang hoạt động</option>
+                    <option value="false" selected="@(isActive == false)">Đã khóa</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card library-card bg-white">
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <div class="text-center py-5 text-muted">Không tìm thấy độc giả phù hợp.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã ĐG</th>
+                            <th>Họ và tên</th>
+                            <th>Số điện thoại</th>
+                            <th>Email / Địa chỉ</th>
+                            <th>Ngày lập thẻ</th>
+                            <th>Trạng thái thẻ</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold text-primary">@r.ReaderCode</td>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@r.ReaderId" class="fw-semibold text-decoration-none">
+                                        @r.FullName
+                                    </a>
+                                </td>
+                                <td>@r.Phone</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(r.Email))
+                                    {
+                                        <div>@r.Email</div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(r.Address))
+                                    {
+                                        <div class="small text-muted text-truncate" style="max-width: 240px;" title="@r.Address">@r.Address</div>
+                                    }
+                                </td>
+                                <td>@r.JoinDate.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @if (r.IsActive)
+                                    {
+                                        <span class="badge bg-success">Đang hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Đã khóa</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Details" asp-route-id="@r.ReaderId" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                                    @if (r.IsActive)
+                                    {
+                                        <a asp-controller="BorrowRecord" asp-action="Create" asp-route-readerId="@r.ReaderId" class="btn btn-sm btn-outline-success">Cho mượn</a>
+                                    }
+                                    <a asp-action="Edit" asp-route-id="@r.ReaderId" class="btn btn-sm btn-outline-warning">Sửa</a>
+                                    <form asp-action="ToggleStatus" asp-route-id="@r.ReaderId" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm @(r.IsActive ? "btn-outline-secondary" : "btn-outline-info")">
+                                            @(r.IsActive ? "Khóa thẻ" : "Mở khóa")
+                                        </button>
+                                    </form>
+                                    <form asp-action="Delete" asp-route-id="@r.ReaderId" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bạn có chắc muốn xóa độc giả @r.ReaderCode - @r.FullName không?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

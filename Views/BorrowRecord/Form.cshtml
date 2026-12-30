@@ -1,0 +1,152 @@
+@model BorrowFormViewModel
+@{
+    var br = Model.BorrowRecord;
+    var isEdit = br.BorrowRecordId > 0;
+    ViewData["Title"] = isEdit ? $"Cập nhật phiếu mượn {br.BorrowCode}" : "Lập phiếu mượn sách mới";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card library-card bg-white">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h1 class="h5 fw-bold mb-0">@ViewData["Title"]</h1>
+                @if (isEdit)
+                {
+                    <span class="badge @LibraryConstants.GetStatusBadgeClass(br.Status)">
+                        @LibraryConstants.GetStatusDisplayName(br.Status)
+                    </span>
+                }
+            </div>
+            <div class="card-body p-4">
+                <div asp-validation-summary="All" class="text-danger"></div>
+
+                <form asp-action="SaveBorrowRecord" method="post">
+                    <input type="hidden" asp-for="BorrowRecord.BorrowRecordId" />
+                    <input type="hidden" asp-for="BorrowRecord.BorrowCode" />
+                    @if (!isEdit)
+                    {
+                        <input type="hidden" asp-for="BorrowRecord.Status" value="@BorrowStatus.Borrowing" />
+                    }
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label asp-for="BorrowRecord.ReaderId" class="form-label fw-semibold"></label>
+                                <a asp-controller="Reader" asp-action="Create" class="small text-decoration-none">+ Thêm độc giả</a>
+                            </div>
+                            <select asp-for="BorrowRecord.ReaderId" class="form-select">
+                                <option value="0">-- Chọn độc giả --</option>
+                                @foreach (var r in Model.Readers)
+                                {
+                                    <option value="@r.ReaderId">
+                                        @r.ReaderCode - @r.FullName (@r.Phone)@(r.IsActive ? "" : " [Đã khóa]")
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="BorrowRecord.ReaderId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label asp-for="BorrowRecord.BookId" class="form-label fw-semibold"></label>
+                                <a asp-controller="Book" asp-action="Create" class="small text-decoration-none">+ Thêm sách mới</a>
+                            </div>
+                            <select asp-for="BorrowRecord.BookId" class="form-select">
+                                <option value="0">-- Chọn sách --</option>
+                                @foreach (var b in Model.Books)
+                                {
+                                    <option value="@b.BookId">
+                                        @b.BookCode - @b.Title (Còn @b.AvailableCopies/@b.TotalCopies cuốn)
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="BorrowRecord.BookId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="BorrowRecord.BorrowDate" class="form-label fw-semibold"></label>
+                            <input asp-for="BorrowRecord.BorrowDate" type="date" class="form-control" value="@br.BorrowDate.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="BorrowRecord.BorrowDate" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="BorrowRecord.DueDate" class="form-label fw-semibold"></label>
+                            <input asp-for="BorrowRecord.DueDate" type="date" class="form-control" value="@br.DueDate.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="BorrowRecord.DueDate" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="BorrowRecord.Quantity" class="form-label fw-semibold"></label>
+                            <input asp-for="BorrowRecord.Quantity" type="number" min="1" max="5" class="form-control" />
+                            <span asp-validation-for="BorrowRecord.Quantity" class="text-danger small"></span>
+                        </div>
+
+                        @if (isEdit)
+                        {
+                            <div class="col-md-6">
+                                <label asp-for="BorrowRecord.Status" class="form-label fw-semibold"></label>
+                                <select asp-for="BorrowRecord.Status" id="StatusSelect" class="form-select">
+                                    @foreach (BorrowStatus st in Enum.GetValues<BorrowStatus>())
+                                    {
+                                        <option value="@st">@LibraryConstants.GetStatusDisplayName(st)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="BorrowRecord.Status" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="BorrowRecord.ReturnDate" class="form-label fw-semibold"></label>
+                                <input asp-for="BorrowRecord.ReturnDate" id="ReturnDateInput" type="date" class="form-control"
+                                       value="@(br.ReturnDate.HasValue ? br.ReturnDate.Value.ToString("yyyy-MM-dd") : "")" />
+                                <div class="form-text">Chỉ áp dụng khi trạng thái là <strong>Đã trả</strong>.</div>
+                                <span asp-validation-for="BorrowRecord.ReturnDate" class="text-danger small"></span>
+                            </div>
+                        }
+
+                        <div class="col-12">
+                            <label asp-for="BorrowRecord.Note" class="form-label fw-semibold"></label>
+                            <textarea asp-for="BorrowRecord.Note" rows="3" class="form-control" placeholder="Ghi chú tình trạng sách khi giao nhận, gia hạn..."></textarea>
+                            <span asp-validation-for="BorrowRecord.Note" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            @(isEdit ? "Lưu cập nhật" : "Xác nhận cho mượn")
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (isEdit)
+    {
+        <script>
+            (function () {
+                const statusSelect = document.getElementById('StatusSelect');
+                const returnDateInput = document.getElementById('ReturnDateInput');
+                if (!statusSelect || !returnDateInput) return;
+
+                function syncReturnDateState() {
+                    const isReturned = statusSelect.value === 'Returned' || statusSelect.value === '1';
+                    if (isReturned && !returnDateInput.value) {
+                        const now = new Date();
+                        const yyyy = now.getFullYear();
+                        const mm = String(now.getMonth() + 1).padStart(2, '0');
+                        const dd = String(now.getDate()).padStart(2, '0');
+                        returnDateInput.value = `${yyyy}-${mm}-${dd}`;
+                    } else if (!isReturned) {
+                        returnDateInput.value = '';
+                    }
+                }
+
+                statusSelect.addEventListener('change', syncReturnDateState);
+            })();
+        </script>
+    }
+}
